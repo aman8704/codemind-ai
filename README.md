@@ -10,6 +10,10 @@ Developed by **Aman Kumar Pandit**
 
 </div>
 
+> **New here?** Read [explain.txt](explain.txt): the whole project explained step by step in simple
+> words (how it works, the backend, the frontend and how it was built), written by
+> **Aman Kumar Pandit**.
+
 ## Contents
 
 - [What is it?](#what-is-it)
@@ -17,6 +21,7 @@ Developed by **Aman Kumar Pandit**
 - [Website tour](#website-tour)
 - [Features](#features)
 - [Technology](#technology)
+- [Clone the project](#clone-the-project)
 - [Set up on your computer](#set-up-on-your-computer): [Windows](#windows-10-or-11) · [macOS](#macos)
 - [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 - [Test](#test) · [Architecture](#architecture) · [Security](#security) · [Limitations](#known-limitations)
@@ -110,6 +115,21 @@ See the model and server configuration, and remove repositories. API keys are ne
 | Code analysis | Tree-sitter, Ruff, Bandit, Semgrep |
 | Frontend | React, TypeScript, Tailwind CSS, Vite |
 
+## Clone the project
+
+Cloning means downloading a copy of the project to your computer. Install
+[Git](https://git-scm.com/downloads), open a terminal (PowerShell on Windows) and run:
+
+```bash
+git clone https://github.com/aman8704/codemind-ai.git
+cd codemind-ai
+```
+
+No GitHub account is needed. To get later updates, run `git pull` inside the `codemind-ai` folder.
+Without Git, click **Code → Download ZIP** on the GitHub page and unzip it.
+
+Then open [explain.txt](explain.txt) to understand the project, and follow the setup below to run it.
+
 ## Set up on your computer
 
 You need **Git**, **[uv](https://docs.astral.sh/uv/)** (it installs Python 3.12 for you),
@@ -132,7 +152,7 @@ winget install --id Ollama.Ollama -e
 winget install --id Microsoft.VCRedist.2015+.x64 -e
 ```
 
-**2. Download the model and the project**
+**2. Download the model**, and the project if you have not [cloned it](#clone-the-project) yet
 
 ```powershell
 ollama pull llama3.2:3b
@@ -173,7 +193,7 @@ brew install git uv node ollama
 brew services start ollama
 ```
 
-**2. Download the model and the project**
+**2. Download the model**, and the project if you have not [cloned it](#clone-the-project) yet
 
 ```bash
 ollama pull llama3.2:3b

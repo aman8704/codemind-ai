@@ -1,0 +1,294 @@
+===============================================================================
+                     CodeMind AI - Explained in Simple Words
+                        Written by Aman Kumar Pandit
+===============================================================================
+
+CONTENTS
+  1.  What is this project?
+  2.  The big picture
+  3.  Words you should know
+  4.  How it works, step by step
+  5.  The backend
+  6.  The frontend
+  7.  How the frontend and backend talk
+  8.  How I built it, stage by stage
+  9.  Safety
+  10. Testing
+  11. What it cannot do yet
+
+
+-------------------------------------------------------------------------------
+1. WHAT IS THIS PROJECT?
+-------------------------------------------------------------------------------
+
+CodeMind AI helps you understand a project on GitHub.
+
+You paste the link of a public repository. The app reads the code. Then you can:
+  - ask questions about the code in normal English
+  - see how the project is organised
+  - get a code review
+  - create documentation
+  - create unit tests for Python code
+
+Think of it like a helper who has read the whole project and can show you the
+exact file and line. The helper can still make mistakes, so always check.
+
+
+-------------------------------------------------------------------------------
+2. THE BIG PICTURE
+-------------------------------------------------------------------------------
+
+There are two programs:
+
+  FRONTEND  = what you see in the browser (port 5173)
+  BACKEND   = the brain that does the work (port 8010)
+
+  You  -->  Frontend  -->  Backend  -->  GitHub       (to get the code)
+                                    -->  Database     (to remember things)
+                                    -->  Vector store (to search by meaning)
+                                    -->  AI model     (to write answers)
+
+
+-------------------------------------------------------------------------------
+3. WORDS YOU SHOULD KNOW
+-------------------------------------------------------------------------------
+
+API          The doors of the backend. The frontend knocks on them to ask for
+             things.
+LLM          Large Language Model. The AI that reads and writes text.
+Embedding    A list of numbers that stands for the meaning of a piece of text.
+             Texts with similar meaning get similar numbers.
+Vector store A database that finds the closest embeddings. We use ChromaDB.
+Chunk        A small piece of a file, for example one function.
+RAG          Retrieval-Augmented Generation. First FIND the right code, then
+             ask the AI to ANSWER using only that code.
+
+
+-------------------------------------------------------------------------------
+4. HOW IT WORKS, STEP BY STEP
+-------------------------------------------------------------------------------
+
+A) ADDING A REPOSITORY
+
+  Step 1.  You paste a link such as https://github.com/owner/name
+  Step 2.  The backend checks that it really is a github.com repository link.
+  Step 3.  It asks the GitHub API for the description, languages, main branch
+           and latest commit.
+  Step 4.  It downloads the code of that commit as one compressed file.
+  Step 5.  It skips files that are not useful or not safe:
+             - folders like node_modules, .git, dist, build, venv
+             - pictures, videos and other binary files
+             - lock files and generated files
+             - secret files such as .env and private keys
+             - files bigger than 200 KB
+           It also stops at 1,500 files or 20 MB of text.
+  Step 6.  If it finds something that looks like a password or key inside a
+           file, it replaces it with [REDACTED].
+  Step 7.  Tree-sitter reads each file and finds the functions and classes.
+           This works for Python, JavaScript, TypeScript, Java, Kotlin, Go and
+           Rust. Other files are cut into blocks of lines.
+  Step 8.  Each file is split into chunks of up to 60 lines. Every chunk keeps
+           its file name, line numbers and function or class name.
+  Step 9.  Sentence Transformers turns each chunk into an embedding.
+  Step 10. ChromaDB saves the embeddings. SQLite saves the files and details.
+  Step 11. The status becomes "ready". All this runs in the background, so the
+           screen shows progress while you wait.
+
+  When you analyze the same project again, files that did not change are not
+  processed again.
+
+B) ASKING A QUESTION (AI CHAT)
+
+  Step 1.  You pick a repository and type a question.
+  Step 2.  The question is turned into an embedding.
+  Step 3.  ChromaDB returns the 40 closest chunks.
+  Step 4.  The app ranks them again. A chunk scores higher if its file name,
+           function name or words match your question. Test files score a little
+           lower.
+  Step 5.  The best chunks (up to 8) are kept. If nothing is good enough, the
+           app says it could not find enough evidence.
+  Step 6.  The chunks and your question are sent to the AI model, with strict
+           rules: use only this code, do not invent, give source numbers.
+  Step 7.  The app checks the answer. It removes source numbers that do not
+           exist and warns about names it cannot find in the code.
+  Step 8.  You see the answer and can click a source to open that file at that
+           line.
+
+C) ARCHITECTURE (DASHBOARD)
+
+  This part does not use AI. The app reads the code and finds:
+    - the starting files of the program
+    - which files import which (drawn as a diagram with Mermaid)
+    - API endpoints and database models (Python and JavaScript styles)
+    - the files that other files use the most
+
+D) CODE REVIEW
+
+  Step 1. You choose up to 10 files.
+  Step 2. Three tools check them: Ruff and Bandit for Python, and Semgrep with
+          a small set of rules for Python, JavaScript and TypeScript.
+  Step 3. If you want, the AI also reviews them.
+  Step 4. The screen shows two separate lists: what the TOOLS found, and what
+          the AI only SUGGESTS.
+
+E) DOCUMENTATION
+
+  You choose a type: README, API, architecture, onboarding guide, or function
+  and class documents. Facts come from reading the code. Explanations come from
+  the AI. You can download the result as a .md file.
+
+F) UNIT TESTS (Python only)
+
+  Step 1. You choose a file, then a function or class.
+  Step 2. The AI writes pytest tests.
+  Step 3. You read the tests first.
+  Step 4. If running is switched on and you approve, they run inside a Docker
+          container with no internet, not directly on your computer.
+
+
+-------------------------------------------------------------------------------
+5. THE BACKEND
+-------------------------------------------------------------------------------
+
+Built with Python 3.12 and FastAPI. It lives in the folder backend/app.
+
+  main.py        Starts the app and connects all the parts.
+  api/           The doors (routes). They receive requests and send replies.
+  core/          Settings, error messages, logs, access token, rate limit.
+  schemas/       Shapes of the data going in and out (Pydantic checks them).
+  db/            Database tables (SQLAlchemy). Alembic updates the tables.
+  services/      Runs the indexing work and puts the parts together.
+  ingestion/     Checks the link, talks to GitHub, filters files.
+  parsing/       Finds functions and classes, and makes chunks.
+  embeddings/    Turns text into numbers.
+  vectorstore/   Saves and searches the numbers (ChromaDB).
+  rag/           Finds the best chunks and builds the answer.
+  llm/           Talks to the AI model. Holds the instructions for the AI.
+  analysis/      Code review tools and architecture reading.
+  generation/    Writes documentation and tests.
+  sandbox/       Runs tests safely in Docker.
+
+The database remembers: users, repositories, files, indexing jobs, chat
+sessions, chat messages, review reports, documents and generated tests.
+(The users table is ready for the future. There is no login system yet.)
+
+The main doors, all starting with /api/repositories:
+
+  POST  /analyze                  add a repository
+  GET   /                         list repositories
+  GET   /{id}                     one repository
+  GET   /{id}/status              indexing progress
+  GET   /{id}/files               list of files
+  GET   /{id}/architecture        architecture details
+  POST  /{id}/chat                ask a question
+  POST  /{id}/review              review files
+  POST  /{id}/documentation       create a document
+  POST  /{id}/tests               create unit tests
+  POST  /{id}/tests/{test}/run    run approved tests
+  DELETE /{id}                    remove a repository
+
+The AI model can be Ollama on your own computer (free) or an online service
+that uses the same style of API, such as Groq or OpenAI. You choose it in the
+file backend/.env.
+
+
+-------------------------------------------------------------------------------
+6. THE FRONTEND
+-------------------------------------------------------------------------------
+
+Built with React, TypeScript, Tailwind CSS and Vite. It lives in frontend/src.
+
+  main.tsx, App.tsx   Start the app and decide which page to show.
+  api/                Code that calls the backend, plus theme and small helpers.
+  components/         Reusable pieces: side menu, cards, file viewer, file
+                      tree, diagram, typing animation, theme buttons.
+  pages/              The screens:
+                        Home           what the app is and how it works
+                        Dashboard      add links and see project cards
+                        Repository     files, languages and diagram
+                        AI Chat        questions and answers
+                        Code Review    findings and suggestions
+                        Documentation  generated documents
+                        Unit Tests     generated tests
+                        Settings       configuration and delete projects
+
+Some details:
+  - Light, Night and System themes. Your choice is saved in the browser.
+  - While a project is being indexed, the card checks again every 2 seconds.
+  - AI Chat, Review, Documentation and Tests first ask you to pick a project.
+  - Answers are shown as Markdown, and raw HTML inside them is not run.
+
+
+-------------------------------------------------------------------------------
+7. HOW THE FRONTEND AND BACKEND TALK
+-------------------------------------------------------------------------------
+
+Example: you click "Send" in the chat.
+
+  1. The frontend sends your question to /api/repositories/{id}/chat.
+  2. During development, Vite passes this request to port 8010.
+  3. The backend checks the request, finds the code and asks the AI.
+  4. The backend replies with JSON: the answer, the sources and any warnings.
+  5. The frontend shows them on the screen.
+
+If the backend is not running, you see "Cannot reach the backend".
+
+
+-------------------------------------------------------------------------------
+8. HOW I BUILT IT, STAGE BY STAGE
+-------------------------------------------------------------------------------
+
+  Stage 1   Set up the backend, frontend and database.
+  Stage 2   Get repositories from GitHub safely.
+  Stage 3   Read the code, make chunks and embeddings.
+  Stage 4   Store them in ChromaDB and build the RAG search.
+  Stage 5   Build the chat screen with source links.
+  Stage 6   Add code review with tools and AI.
+  Stage 7   Add architecture diagrams and documentation.
+  Stage 8   Add unit test generation and the Docker sandbox.
+  Stage 9   Connect all screens to the backend.
+  Stage 10  Add tests, Docker files and deployment notes.
+  Later     New design, themes, project cards, project picker, Kotlin support.
+
+
+-------------------------------------------------------------------------------
+9. SAFETY
+-------------------------------------------------------------------------------
+
+  - Code from a repository is read, not run. Only tests you approve are run,
+    inside a locked Docker container.
+  - Only GitHub is contacted to get repositories.
+  - Secret files are skipped and visible secrets are hidden. This can miss some.
+  - Repository text is marked as "untrusted" so the AI should not obey
+    instructions hidden in it. This lowers the risk but cannot remove it.
+  - API keys stay in backend/.env and are never sent to the browser.
+  - Requests are limited in size, and busy actions are limited per minute.
+  - You can protect the app with an access token.
+  - If you use an online AI service, pieces of code are sent to it.
+
+
+-------------------------------------------------------------------------------
+10. TESTING
+-------------------------------------------------------------------------------
+
+  Backend:   cd backend   then   uv run pytest
+  Frontend:  cd frontend  then   npm test
+
+  To install and run the project, read the file README.md.
+
+
+-------------------------------------------------------------------------------
+11. WHAT IT CANNOT DO YET
+-------------------------------------------------------------------------------
+
+  - Private repositories are not supported.
+  - Unit tests are only for Python.
+  - Small AI models make mistakes.
+  - There are no user accounts.
+  - It has not been hosted online yet.
+  - The Windows setup steps have not been tried on a Windows computer.
+
+
+===============================================================================
+                        Written by Aman Kumar Pandit
+===============================================================================
