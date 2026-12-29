@@ -1,0 +1,61 @@
+# Bundled rules so scans work offline and give the same result every time.
+rules:
+  - id: python-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval/exec on dynamic input allows arbitrary code execution.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+  - id: python-sql-string-format
+    languages: [python]
+    severity: ERROR
+    message: SQL built with string formatting is open to SQL injection. Use parameters.
+    pattern-either:
+      - pattern: $C.execute(f"...")
+      - pattern: $C.execute("..." % $X)
+      - pattern: $C.execute("..." + $X)
+      - pattern: $C.execute("...".format(...))
+  - id: python-requests-no-timeout
+    languages: [python]
+    severity: WARNING
+    message: HTTP request without a timeout can hang forever.
+    patterns:
+      - pattern: requests.$F(...)
+      - pattern-not: requests.$F(..., timeout=$T, ...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(get|post|put|patch|delete|head|request)$
+  - id: python-mutable-default
+    languages: [python]
+    severity: WARNING
+    message: Mutable default arguments are shared between calls.
+    pattern-either:
+      - pattern: |
+          def $F(..., $A=[], ...):
+              ...
+      - pattern: |
+          def $F(..., $A={}, ...):
+              ...
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval on dynamic input allows arbitrary code execution.
+    patterns:
+      - pattern: eval($X)
+      - pattern-not: eval("...")
+  - id: js-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Assigning dynamic HTML can cause cross-site scripting.
+    patterns:
+      - pattern: $E.innerHTML = $X
+      - pattern-not: $E.innerHTML = "..."
+  - id: react-dangerous-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: dangerouslySetInnerHTML can cause cross-site scripting.
+    pattern: <$T dangerouslySetInnerHTML={$X} />

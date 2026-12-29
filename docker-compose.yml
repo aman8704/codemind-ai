@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8010:8010" # local only
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      # Generated tests need a Docker daemon, which this container deliberately does not get.
+      CODEMIND_ENABLE_TEST_EXECUTION: "false"
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:

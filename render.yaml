@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: codemind-ai
+    runtime: docker
+    plan: standard # torch and the embedding model do not fit in 512 MB
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /app/data
+      sizeGB: 2
+    envVars:
+      - key: CODEMIND_ENVIRONMENT
+        value: production
+      - key: CODEMIND_API_TOKEN
+        generateValue: true
+      - key: CODEMIND_GITHUB_TOKEN
+        sync: false
+      - key: CODEMIND_LLM_API_KEY
+        sync: false
+      - key: CODEMIND_LLM_MODEL
+        sync: false
